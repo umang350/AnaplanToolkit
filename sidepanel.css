@@ -287,8 +287,13 @@ body {
 
 /* Delete Line Items' CSV upload (#empty-dl, sidepanel.js). */
 /* Taller card, solid backdrop, and the file picker above the Check button. */
-.sk-card:has(#empty-dl:not([hidden])) { min-height: 34rem; }
 #empty-cta:has(#empty-dl:not([hidden])) { background: var(--background); }
+/* The upload screens outgrew the card (Run Actions' import files): there the call to action is laid out in
+   the card's flow instead of over it, so the card grows with it and #empty scrolls, rather than the text
+   spilling over the column headers and being cut off at the bottom. The placeholder rows are dropped. */
+.sk-card:has(#empty-dl:not([hidden])) { flex: none; }
+.sk-card:has(#empty-dl:not([hidden])) #sk-rows { display: none; }
+#empty-cta:has(#empty-dl:not([hidden])) { position: static; justify-content: flex-start; }
 #empty-cta:has(#empty-dl:not([hidden])) #empty-load { order: 1; }
 #empty-cta:has(#empty-dl:not([hidden])) #empty-note { order: 2; }
 #empty-cta:has(#empty-dl:not([hidden])) #dl-back { order: 3; }
