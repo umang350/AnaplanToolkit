@@ -149,8 +149,8 @@ views flowing past them. View batches get a 5 min cap (`IA_VTMO`) rather than th
 never retried, and a timeout stops new batches: Anaplan keeps working on an aborted request, so
 aborting or retrying only adds server load and leaves the model busy after the client has given up.
 The writes are the five CSV views' `/jsonrpc` calls (see below): model changes in `submissions` (deletes and creates) and, for
-Run Actions, `START_PROCESS` system actions, with its `PROGRESS` polling and the export download from
-`<core>/servlet?taskType=export`; for a model other than the tab's, Run Actions also talks to that model's own
+Run Actions, `START_PROCESS` system actions, with its `PROGRESS` polling, the export download from
+`<core>/servlet?taskType=export` and import file uploads to `<core>/upload`; for a model other than the tab's, Run Actions also talks to that model's own
 `coreNNNN` on anaplan.com (named by a `redirectUrl`, never stored). Every other call only reads.
 Beyond those, only the Lock Monitor calls Anaplan's Integration API (`api.anaplan.com`, model
 status, with the page's cookies). No non-Anaplan server is ever contacted.
@@ -543,6 +543,23 @@ status, with the page's cookies). No non-Anaplan server is ever contacted.
   hands the file to the browser as a link click from the Anaplan page (no permission; the browser may ask to allow
   several downloads). A failed download is noted on the row and does not fail the action. **Confirmed live** (the
   `.xlsx` files arrived).
+  **Import files** (read off `runimportcsvharfailed2.har`, a dashboard import button with a file chosen; the first
+  capture had the Network panel filtered to Fetch/XHR and missed the upload, which is a form post into an iframe): the
+  validate-only reply's `prompt_for_file|_<112 import>_|_<113 source>_|_<101 target>_|<import name>|<target name>` key
+  (`IA_raPrompts`) is followed by `POST <core>/upload?modelId&workspaceId&requestSerialNumber=<session>-<n>`, multipart
+  `workspaceId`, `modelId`, `sessionId` (the 32-hex id), `txid` (the validate reply's), `uploadedfile`,
+  `importEntityIdList=_<112…>_`, answered `<textarea>{"uploadedFileGuid", "status":"success"}</textarea>`; the start then
+  goes with the **same txid** (the upload doesn't move it) and the next serial, naming no file. `IA_raUp` sends that on
+  the row's model's session and core. The panel's start screen has **Choose import files…** (`#ra-files`, `raList` in
+  `sidepanel.js`, memory only, base64 since runtime messages are JSON, 30 MB in all): names go with Check, bytes with
+  the run (`files`, `fileCol` through the worker's sanitizer; a row's optional **File** column, `;` between names).
+  `IA_raPlan` decides per row at Check and again before each start: one candidate file goes to every import that asks;
+  several go by the file's name appearing as a whole word in the import's name; a row naming files that can't be placed
+  is skipped, never guessed; an import nothing matches runs from the stored file as before. A failed upload fails the
+  action (it is never started on the stored file). Rows carry `uploads` (`{imp, label, file}`), shown in the reason and
+  the CSV's Uploads column. **Not confirmed live:** an upload by the extension (the HAR's own upload was accepted but
+  its file didn't fit the import's mapping - "key properties unmapped"), uploads on other models, and large files
+  (the page sent one 12 KB form post; whether Anaplan's page splits big files was not seen).
   **Not confirmed live:** the progress poll on a long task, other standalone actions (117…), and the engine's stop behaviour; the engine was tested offline
   against a simulated server (`ra_test.js`-style: check, file, failure, stop-on-fail, continue, txid moved by the page).
 - **Create Modules** (`create_modules`, Structure group, `IA_gcm` in `inner.js`, `chunks/create_modules.js`) is the

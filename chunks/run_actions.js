@@ -4,8 +4,9 @@
  */
 import { renderPage, el, textCell, idCell, csvText, runPause, runWait, runStep, runLogRows, runLogSummary, saveFile } from './sv_shared.js';
 
-/* Run Actions - processes and other actions that need no uploaded file, run one after another
-   from a CSV of Name and Id. Gathered by IA_gra() in content-scripts/inner.js, as
+/* Run Actions - processes, imports and exports run one after another from a CSV of Name and Id
+   (an import that asks for a file gets one of the import files chosen in the panel, uploaded just
+   before it starts - see IA_raPlan / IA_raUp in inner.js). Gathered by IA_gra() in content-scripts/inner.js, as
    {mode, model, modelId, at, rows, stopOnFail, ready, done, failed, stopped, calls}:
 
      mode      "check" (nothing has run) or "delete" (a run - the same word the Delete views
@@ -13,7 +14,9 @@ import { renderPage, el, textCell, idCell, csvText, runPause, runWait, runStep, 
      rows[]    one per CSV row: line, type, name, id, modelId / model (name) / workspaceId, multi (the run spans
                several models), status (ready / skip / file / queued /
                running / done / failed / notrun), why (Anaplan's reason, or what the action
-               reported), ms (how long it took), taskId
+               reported), ms (how long it took), taskId, file (the CSV's File cell),
+               uploads[] ({imp, label, file}: what Check planned to upload)
+     fileCol   the CSV had a File column; files: the import file names chosen in the panel
      stopOnFail  a failed action ends the run; off by default - the run carries on and only Stop ends it
      (download  asked of the run, not kept in the report: the files an export produces are downloaded)
      running   set on the snapshots sent while a run goes (ia_live)
@@ -51,7 +54,8 @@ function dur(ms) {
 }
 
 function csvRow(r) {
-  return { Row: r.line, Model: r.model || '', ModelId: r.modelId || '', Action: r.name, Id: bare(r.id), Type: kindOf(r), Status: (STATUS[r.status] || [r.status])[0],
+  return { Row: r.line, Model: r.model || '', ModelId: r.modelId || '', Action: r.name, Id: bare(r.id), Type: kindOf(r),
+           Uploads: (r.uploads || []).map(function (u) { return u.file + ' > ' + u.label; }).join('; '), Status: (STATUS[r.status] || [r.status])[0],
            Reason: r.why, Seconds: r.ms == null ? '' : Math.round(r.ms / 100) / 10 };
 }
 
@@ -116,7 +120,7 @@ function pickButton() {
 
 /* Ask before running: the number of actions has to be typed in. */
 function confirmBox(d) {
-  var ready = only(['ready'])(d), n = ready.length,
+  var ready = only(['ready'])(d), n = ready.length, ups = ready.reduce(function (a, r) { return a + ((r.uploads || []).length); }, 0),
       box = el('div', 'ia-dli-confirm'),
       open = button('Run ' + plural(n, 'action', 'actions') + '…', 'ia-dl-btn ia-danger');
   box.appendChild(open);
@@ -126,7 +130,8 @@ function confirmBox(d) {
         lab = el('label', 'ia-dli-try'), cont = el('input');
     form.appendChild(el('p', 'text-sm text-foreground',
       'Run ' + plural(n, 'action', 'actions') + (d.multi ? modelsText(d) : d.model ? ' in ' + d.model : '') + ', one after another, in the order listed? ' +
-      'Processes, imports and exports change data and can\'t be undone from here. Leave the Anaplan page alone while it runs.'));
+      'Processes, imports and exports change data and can\'t be undone from here. Leave the Anaplan page alone while it runs.' +
+      (ups ? ' ' + plural(ups, 'file is', 'files are') + ' uploaded to imports first (keep this panel open: the files are only in its memory).' : '')));
     cont.type = 'checkbox';
     cont.checked = false;   // a failed action does not stop the run unless asked; the Stop button always can
     lab.appendChild(cont);
@@ -153,7 +158,8 @@ function confirmBox(d) {
       starting.setAttribute('role', 'status');
       form.appendChild(starting);
       window.parent.postMessage({ type: 'ia_dl_delete', modelId: d.modelId, stopOnFail: cont.checked, download: dl.checked,
-        rows: ready.map(function (r) { return { line: r.line, name: r.name, id: r.id, type: r.type, modelId: r.modelId, workspaceId: r.workspaceId }; }) }, location.origin);
+        fileCol: d.fileCol === true,
+        rows: ready.map(function (r) { return { line: r.line, name: r.name, id: r.id, type: r.type, modelId: r.modelId, workspaceId: r.workspaceId, file: r.file || '' }; }) }, location.origin);
     });
     cancel.addEventListener('click', function () { form.replaceWith(open); });
     var bar = el('div', 'ia-dl');
