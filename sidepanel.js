@@ -207,6 +207,9 @@
       emptyDl = document.getElementById('empty-dl'),
       dlFile = document.getElementById('dl-file'),
       dlInfo = document.getElementById('dl-info'),
+      raFiles = document.getElementById('ra-files'),
+      raInfo = document.getElementById('ra-info'),
+      raClear = document.getElementById('ra-clear'),
       dlBack = document.getElementById('dl-back'),
       skPlaceholder = document.getElementById('sk-placeholder'),
       skHeading = document.getElementById('sk-heading'),
@@ -556,6 +559,11 @@
     if (byPage[page].upload) {
       msg.mode = extra ? 'delete' : 'check';
       msg.rows = extra ? extra.rows : ups[page].rows || [];
+      // Run Actions' import files: their names to Check, their bytes to the run.
+      if (page === 'run_actions') {
+        msg.fileCol = extra ? !!extra.fileCol : !!ups.run_actions.fileCol;
+        msg.files = raList.map(function (f) { return extra ? { name: f.name, data: f.data } : { name: f.name }; });
+      }
       if (extra) { msg.modelId = extra.modelId; msg.tryInUse = extra.tryInUse; msg.autosave = extra.autosave; msg.wholeModules = extra.wholeModules; msg.stopOnFail = extra.stopOnFail; msg.download = extra.download; }
       st.picking = false;
     }
@@ -893,7 +901,37 @@
     dlInfo.textContent = u.info || '';
     dlInfo.toggleAttribute('data-error', !!u.error);
     emptyDl.querySelectorAll('[data-for]').forEach(function (p) { p.hidden = p.dataset.for !== active; });
+    raInfo.textContent = raNote || (raList.length ? raList.length + (raList.length === 1 ? ' import file: ' : ' import files: ') +
+      raList.map(function (f) { return f.name + ' (' + (f.size >= 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB') + ')'; }).join(', ') : '');
+    raInfo.toggleAttribute('data-error', !!raNote);
+    raInfo.hidden = active !== 'run_actions' || !raInfo.textContent;
+    raClear.hidden = active !== 'run_actions' || !raList.length;
   }
+
+  /* Run Actions' import files, held in this panel's memory only (never stored): read as base64, as
+     runtime messages carry JSON. RA_FILES_MAX keeps a run's message well under the browser's 64 MB cap. */
+  var raList = [], raNote = '', RA_FILES_MAX = 30 * 1048576;
+  raFiles.addEventListener('change', function () {
+    var fs = Array.from(raFiles.files || []);
+    raFiles.value = '';
+    if (!fs.length) return;
+    var total = fs.reduce(function (a, f) { return a + f.size; }, 0);
+    if (total > RA_FILES_MAX) { raNote = 'Import files: ' + (total / 1048576).toFixed(1) + ' MB chosen - at most ' + RA_FILES_MAX / 1048576 + ' MB in all.'; render(); return; }
+    var seen = {};
+    if (fs.some(function (f) { var k = f.name.toLowerCase(); if (seen[k]) return true; seen[k] = true; return false; })) {
+      raNote = 'Import files: two files share a name - they are matched to imports by name.'; render(); return;
+    }
+    Promise.all(fs.map(function (f) {
+      return new Promise(function (ok, no) {
+        var rd = new FileReader();
+        rd.onload = function () { var s = String(rd.result || ''); ok({ name: f.name, size: f.size, data: s.slice(s.indexOf(',') + 1) }); };
+        rd.onerror = function () { no(f.name); };
+        rd.readAsDataURL(f);
+      });
+    })).then(function (list) { raList = list; raNote = ''; render(); },
+             function (n) { raNote = n + ' could not be read.'; render(); });
+  });
+  raClear.addEventListener('click', function () { raList = []; raNote = ''; render(); });
 
   function dmRead(name, text) {
     var u = ups.delete_modules, all = csvParse(text),
@@ -930,7 +968,9 @@
                   type: ['type', 'kind', 'actiontype'],
                   // Optional: another model to run the action on (no tab needed), and its workspace if it is not in your model list.
                   modelId: ['modelid', 'modelguid', 'modelidentifier'],
-                  workspaceId: ['workspaceid', 'workspaceguid'] };
+                  workspaceId: ['workspaceid', 'workspaceguid'],
+                  // Optional: the import file(s) for this row, by name, from those chosen under Import files.
+                  file: ['file', 'files', 'filename', 'importfile', 'importfiles', 'sourcefile', 'uploadfile'] };
   function raRead(name, text) {
     var u = ups.run_actions, all = csvParse(text),
         head = (all[0] || []).map(function (h) { return h.toLowerCase().replace(/[^a-z0-9]/g, ''); }), at = {};
@@ -949,12 +989,13 @@
     for (var i = 1; i < all.length; i++) {
       var r = all[i], c = function (k) { return at[k] >= 0 ? String(r[at[k]] || '').trim() : ''; };
       if (!c('id') && !c('name')) continue;
-      rows.push({ line: rows.length + 1, name: c('name'), id: c('id'), type: c('type'), modelId: c('modelId'), workspaceId: c('workspaceId') });
+      rows.push({ line: rows.length + 1, name: c('name'), id: c('id'), type: c('type'), modelId: c('modelId'), workspaceId: c('workspaceId'), file: c('file') });
     }
     if (!rows.length) { u.info = name + ': no actions listed under the header row.'; return; }
     if (rows.length > DL_MAX) { u.info = name + ': ' + rows.length + ' rows - at most ' + DL_MAX + ' at a time.'; return; }
     u.rows = rows;
     u.error = false;
+    u.fileCol = at.file >= 0;
     var models = new Set(rows.map(function (r) { return r.modelId.toUpperCase(); }).filter(Boolean)).size;
     u.info = name + ': ' + rows.length + (rows.length === 1 ? ' action' : ' actions') +
       (models ? ' on ' + models + (models === 1 ? ' other model' : ' other models') + ' (blank Model ID = the model in this tab)' : '');
@@ -1074,7 +1115,7 @@
       if (e.data.type === 'ia_dl_delete' && !ds.busy && Array.isArray(e.data.rows) && e.data.rows.length &&
           e.data.rows.every(function (r) { return r && typeof r === 'object' && !Array.isArray(r); }))
         start(dp, true, { rows: e.data.rows, modelId: String(e.data.modelId || ''), tryInUse: !!e.data.tryInUse,
-          autosave: +e.data.autosave || 0, wholeModules: !!e.data.wholeModules, stopOnFail: e.data.stopOnFail === true, download: !!e.data.download });
+          autosave: +e.data.autosave || 0, wholeModules: !!e.data.wholeModules, stopOnFail: e.data.stopOnFail === true, download: !!e.data.download, fileCol: e.data.fileCol === true });
       // Pause / Resume, only while a delete runs.
       if (e.data.type === 'ia_dl_pause' && ds.busy)
         send({ type: 'ia_dl_pause', paused: !!e.data.paused }).catch(function () {});

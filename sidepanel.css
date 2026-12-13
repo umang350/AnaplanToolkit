@@ -287,8 +287,13 @@ body {
 
 /* Delete Line Items' CSV upload (#empty-dl, sidepanel.js). */
 /* Taller card, solid backdrop, and the file picker above the Check button. */
-.sk-card:has(#empty-dl:not([hidden])) { min-height: 34rem; }
 #empty-cta:has(#empty-dl:not([hidden])) { background: var(--background); }
+/* The upload screens outgrew the card (Run Actions' import files): there the call to action is laid out in
+   the card's flow instead of over it, so the card grows with it and #empty scrolls, rather than the text
+   spilling over the column headers and being cut off at the bottom. The placeholder rows are dropped. */
+.sk-card:has(#empty-dl:not([hidden])) { flex: none; }
+.sk-card:has(#empty-dl:not([hidden])) #sk-rows { display: none; }
+#empty-cta:has(#empty-dl:not([hidden])) { position: static; justify-content: flex-start; }
 #empty-cta:has(#empty-dl:not([hidden])) #empty-load { order: 1; }
 #empty-cta:has(#empty-dl:not([hidden])) #empty-note { order: 2; }
 #empty-cta:has(#empty-dl:not([hidden])) #dl-back { order: 3; }
@@ -296,7 +301,13 @@ body {
 #empty-dl[hidden] { display: none; }
 #empty-dl > * { max-width: 26rem; font-size: .75rem; }
 #dl-pick { position: relative; display: inline-flex; align-items: center; padding: .3rem .75rem; border: 1px dashed var(--border); border-radius: calc(var(--radius) - 2px); background: var(--background); color: var(--foreground); cursor: pointer; }
-#dl-pick:hover { background: var(--muted); }
+#ra-pick { position: relative; display: inline-flex; align-items: center; padding: .3rem .75rem; border: 1px dashed var(--border); border-radius: calc(var(--radius) - 2px); background: var(--background); color: var(--foreground); cursor: pointer; }
+#ra-pick[hidden], #ra-info[hidden], #ra-clear[hidden] { display: none; }
+#ra-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+#ra-info { color: var(--foreground); text-align: center; overflow-wrap: anywhere; }
+#ra-info[data-error] { color: #dc2626; }
+#ra-clear { padding: .2rem .5rem; border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); background: var(--background); color: var(--muted-foreground); cursor: pointer; }
+#dl-pick:hover, #ra-pick:hover, #ra-clear:hover { background: var(--muted); }
 #dl-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 #dl-info { color: var(--foreground); text-align: center; overflow-wrap: anywhere; }
 #dl-info[data-error] { color: #dc2626; }

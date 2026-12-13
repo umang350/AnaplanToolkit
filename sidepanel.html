@@ -106,10 +106,18 @@
                                 items go after the module's last one.</p>
                             <p class="dl-hint" data-for="run_actions" hidden>Columns: <b>Name</b> and <b>Id</b> (with a header row), and
                                 optionally <b>Type</b>. The Actions report's All export works as it is - keep only the
-                                rows to run, in the order to run them. An import runs from the file stored in the model and
-                                Anaplan fails it if there is none. To run an action on another model, add a <b>Model ID</b>
+                                rows to run, in the order to run them. An import runs from the file stored in the model (Anaplan
+                                fails it if there is none) unless it gets one of the import files below. To run an action on another model, add a <b>Model ID</b>
                                 column (and a <b>Workspace ID</b> if the model isn't in your model list): no tab for it needs
                                 opening. A blank Model ID means the model open in this tab.</p>
+                            <label id="ra-pick" class="dl-hint" data-for="run_actions" hidden><input id="ra-files" type="file" multiple>
+                                <span>Choose import files…</span></label>
+                            <p id="ra-info" data-for="run_actions" hidden></p>
+                            <button id="ra-clear" type="button" data-for="run_actions" hidden>Remove import files</button>
+                            <p class="dl-hint" data-for="run_actions" hidden><b>Import files</b> (optional) are uploaded to
+                                an import before it runs, as a dashboard's import button does, on every model in the CSV. With one
+                                file, every import that asks for a file gets it; with several, an import gets the file its own name
+                                holds, or the one a <b>File</b> column names on its row (several separated by <b>;</b>).</p>
                             <p class="dl-hint">Nothing is changed yet - rows are checked first, then you confirm.</p>
                             <button id="dl-back" type="button" hidden>Back to the report</button>
                         </div>
