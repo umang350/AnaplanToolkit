@@ -12,7 +12,7 @@
 Chrome and Firefox extension for analysing Anaplan models. Not affiliated with, endorsed by, or
 supported by Anaplan, Inc.
 
-**Version:** 2.12.1
+**Version:** 2.13.0
 **Author:** Umang Chauhan
 **Copyright:** © 2026 Umang Chauhan. All rights reserved.
 **Licence:** Proprietary — see [LICENSE.txt](LICENSE.txt). You may install and use this
@@ -20,13 +20,16 @@ extension; you may not copy, redistribute, or reuse its code.
 
 ---
 
-## What's new in 2.12.1
+## What's new in 2.13.0
 
-- **New logo** on the toolbar icon, the panel footer and the report headers.
-- **Refreshed side panel**: filled selected tab, lighter sub-tabs, a pill *Get data* button, clearer keyboard focus
-  and shadowed cards on Summary, which now opens straight onto the model.
-- **Footer links** to [umang.dev](https://umang.dev) and [umang.dev/anaplan](https://umang.dev/anaplan).
-- **Actions › Run**: downloaded export files always start with the model's name.
+- **Actions › Run: import files.** Choose the files your imports should load (*Choose import files…*, or a **File**
+  column in the CSV) and each one is uploaded to its import just before it runs, on any model in the CSV. Without
+  one, an import still runs from the file stored in the model.
+- **Actions › Run** is faster over many models (Check runs four models at a time, and Run reuses Check's sessions),
+  says where a "not authorized" refusal is fixed (Roles › Actions), and handles swapped Model ID / Workspace ID
+  columns.
+- **Search** shows only the rows that contain what you typed, when there are any - an ID no longer matches
+  thousands of similar IDs.
 
 ## What it does
 
@@ -39,7 +42,7 @@ demand, grouped as in the panel's tab bar:
 | **Actions** | IDs | Internal IDs for processes, imports, exports, actions and files, for API integrations |
 | | Usages | Where actions are used across Apps and Pages |
 | | Steps | The actions each process runs, in order, with each import's source and target, plus the actions no process runs. A *Copy API call* button gives an Integration API `curl` per process and action. |
-| | Run | **Changes the model.** Runs the processes, imports, exports and other actions listed in a CSV (type, name, ID - the IDs report's *All* export works as it is) one after another, in the order given. A **Model ID** column (and a **Workspace ID** if the model isn't in your model list) runs a row on another model, without opening it; a blank Model ID is the model in this tab. Every row is validated against its model first - nothing starts - and nothing runs until you type the count to confirm. Each action's own result from Anaplan is shown on its row; a failed action doesn't stop the run unless you ask it to (Stop always ends it, between actions or while one is running - an action already running may still finish on Anaplan's side). Export files can be downloaded as each action finishes, the run can be paused, and the report and a request-by-request log can be saved. An import runs from the file stored in the model; Anaplan fails it if there is none. |
+| | Run | **Changes the model.** Runs the processes, imports, exports and other actions listed in a CSV (type, name, ID - the IDs report's *All* export works as it is) one after another, in the order given. A **Model ID** column (and a **Workspace ID** if the model isn't in your model list) runs a row on another model, without opening it; a blank Model ID is the model in this tab. Every row is validated against its model first - nothing starts - and nothing runs until you type the count to confirm. Each action's own result from Anaplan is shown on its row; a failed action doesn't stop the run unless you ask it to (Stop always ends it, between actions or while one is running - an action already running may still finish on Anaplan's side). Export files can be downloaded as each action finishes, the run can be paused, and the report and a request-by-request log can be saved. An import runs from a file you choose (*Choose import files…*, matched to imports by name, or named in an optional **File** column), uploaded to it just before it starts; with none, it runs from the file stored in the model and Anaplan fails it if there is none. |
 | **Pages** | Modules | Which Apps and Pages use each module (backend → frontend lineage) |
 | | Filters | Line items used as page filters or for conditional formatting, each beside its condition, with the formatting colours |
 | | Line Items | Every line item the widgets on the App pages you choose show, and where (rows, columns, page selector, filter, formatting), by page and by line item. You pick the pages first, by app and category, so a big model only scans what you need. |
@@ -196,6 +199,8 @@ telemetry and no auto-update endpoint. Every call goes to Anaplan and uses your 
   model lives and talks to that model's own server (an address Anaplan names in its reply, always on
   anaplan.com), with a session of its own for that model - the way Anaplan's page opens one
 - `/servlet?taskType=export`: only when you tick *Download* on Actions › Run, to fetch the file an export wrote
+- `/upload`: only when you choose import files on Actions › Run, to send each file to its import (on that
+  model's server) just before the import runs. The files are held in memory only, never stored
 - `api.anaplan.com` (Integration API model status, sent from the Anaplan tab): the Lock Monitor
   only, and only if its session status check doesn't answer
 

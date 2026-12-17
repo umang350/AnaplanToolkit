@@ -24,7 +24,7 @@ Anaplan Toolkit works out what is in your Anaplan model and helps you move aroun
 
 NEW: RUN ACTIONS ON ANY MODEL
 • Actions > Run takes a CSV of processes, imports, exports and other actions (the IDs report exports in that format) and runs them one after another. Add a Model ID column to run actions on other models, without opening them.
-• Every row is validated first and nothing starts until you type the number to confirm. Each action's own result from Anaplan is shown on its row; a failed action does not stop the run (Stop does). The run can be paused and saved as a report and a log, and export files can be downloaded as each finishes.
+• Every row is validated first and nothing starts until you type the number to confirm. Each action's own result from Anaplan is shown on its row; a failed action does not stop the run (Stop does). The run can be paused and saved as a report and a log, and export files can be downloaded as each finishes. Choose import files and each is uploaded to its import just before it runs.
 
 NEW: ANALYSIS AND PLANUAL CHECKS
 • Impact: for every line item, which formulas use it and which it uses, directly and all the way down, with the modules and App pages that reach.
@@ -70,5 +70,7 @@ Bugs and ideas: https://github.com/umang350/AnaplanToolkit/issues
 Not affiliated with, endorsed by, or supported by Anaplan, Inc. "Anaplan" is a trademark of Anaplan, Inc. Reload open Anaplan tabs after installing or updating.
 
 ## Release blurb (the "what's new" box, where the store has one)
+
+2.13: Actions > Run uploads the files you choose to their imports before they run, and checks many models faster. Search shows exact matches first.
 
 2.12: Run processes, imports and exports from a CSV, on the open model or on others without opening them. Create modules and line items from a CSV. New Analysis reports (Impact, Planual Lint, formula search), Planual markers in the formula editor, and model documentation.

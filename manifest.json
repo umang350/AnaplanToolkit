@@ -3,8 +3,8 @@
   "name": "Anaplan Toolkit – Model Audit & Documentation",
   "short_name": "Anaplan Toolkit",
   "description": "Audit Anaplan models: action IDs, pages, filters, line items, saved views, revisions, locks, CSV. Not affiliated with Anaplan.",
-  "version": "2.12.1",
-  "version_name": "2.12.1",
+  "version": "2.13.0",
+  "version_name": "2.13.0",
   "author": "Umang Chauhan",
   "homepage_url": "https://umang.dev",
   "icons": {
