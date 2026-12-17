@@ -3,6 +3,22 @@
 Per-release notes for 2.9.0 onward live in `.github/release-notes/`; earlier entries below are
 summarised from the commit history.
 
+## 2.13.0
+
+See [.github/release-notes/2.13.0.md](.github/release-notes/2.13.0.md).
+
+- Actions › Run: import files chosen on the start screen (or named in a File column) are uploaded to their imports
+  just before each import runs, on every model; Check plans which file goes to which import and skips a row it can't
+  place. Without a file an import runs from the one stored in the model, as before.
+- Actions › Run: Anaplan's per-action refusal ("You are not authorized to run …") is read at Check and points to
+  Roles › Actions; "A non-Anaplan error occurred" is explained as a likely missing action ID; the tab's model gets a
+  session of the extension's own too (the page's only as fallback).
+- Actions › Run: faster Check over many models (one handshake per model, sessions kept across runs, four models at a
+  time); the model list's workspace wins over the CSV's, swapped Model ID / Workspace ID columns are swapped back,
+  and downloads are named after the model whenever its name can be found.
+- Actions › Run progress: one line per phase, and the step list scrolls; upload start screens grow with their content.
+- Search: when any row contains the query as typed, only those rows are shown.
+
 ## 2.12.1
 
 See [.github/release-notes/2.12.1.md](.github/release-notes/2.12.1.md).
